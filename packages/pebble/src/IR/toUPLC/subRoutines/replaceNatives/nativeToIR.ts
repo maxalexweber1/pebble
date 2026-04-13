@@ -849,16 +849,18 @@ export const hoisted_boolToInt = new IRHoisted(
 hoisted_boolToInt.hash;
 
 const intSym = Symbol("int");
+// Per CIP-121: integerToByteString(endianness, size, value) with size == 0
+// returns the minimal-length big-endian representation. The previous version
+// derived size via hoisted_sizeofPositiveInt, which due to a partial-application
+// bug pinned its first arg to 0 and produced 4*n bytes (silently oversized).
+// Letting the ledger compute minimal size is correct, cheaper, and CIP-conformant.
 export const hoisted_intToBytesBE = new IRHoisted(
     new IRFunc(
         [ intSym ],
         _ir_apps(
             IRNative.integerToByteString,
             IRConst.bool( true ),
-            _ir_apps(
-                hoisted_sizeofPositiveInt.clone(),
-                new IRVar( intSym )
-            ),
+            IRConst.int( 0 ),
             new IRVar( intSym )
         )
     )
