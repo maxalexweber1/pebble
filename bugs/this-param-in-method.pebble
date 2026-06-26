@@ -1,0 +1,26 @@
+// Repro — reading a SCALAR/builtin-typed contract `param` via `this.<name>`
+// evaluates to a WRONG REJECT.
+//
+// `this.<param>` is the intended way to read a contract parameter: the compiler
+// implements exactly this substitution, and bare `this` is a compile error.
+// Upstream's own `compiler.init.test.ts` expects
+// `assert tx.requiredSigners.includes( this.owner )` with `param owner: PubKeyHash`
+// to work — but that test only checks compilation, not evaluation, so the
+// runtime reject slips through CI.
+//
+// Trigger is the parameter's TYPE, not its position: a SCALAR/builtin type
+// (`bytes`, `PubKeyHash`, `int`) read via `this.<name>` — directly, rebound to a
+// `const`, in `==`, or inside a list predicate — yields:
+//   REJECT: case: expected constr or constant value, got 5   (0.3.2; "5" = bytestring)
+//
+// Contrast (proves it's the scalar type, not the logic or method-body position):
+//   * this-param-control.pebble   — same check, hardcoded literal      -> ACCEPT
+//   * this-param-struct-ok.pebble — a CONSTR/struct param (TxOutRef)    -> ACCEPT
+contract ThisParamRepro {
+    param owner: bytes;
+
+    mint probe() {
+        const { tx } = context;
+        assert tx.requiredSigners.includes( this.owner );   // REJECT
+    }
+}

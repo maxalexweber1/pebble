@@ -1,0 +1,32 @@
+// Minimal repro — Pebble compiler crash: "invalid deBruijn index".
+//
+// Trigger (both must hold):
+//   1. exactly ONE `spend` method that does indexed UTxO access
+//      (`tx.inputs[i]` / `tx.outputs[j]`), and
+//   2. TWO OR MORE `mint` methods.
+//
+// A lone spend is inlined with NO redeemer-match wrapper, while >=2 mints are
+// emitted WITH one; the de Bruijn arithmetic for the indexed-access builtin
+// assumes the spend sits under the same wrapper depth and subtracts a level
+// that isn't there -> negative index.
+//
+// Expected: compilation THROWS, no artifact produced.
+//   0.3.1 -> index -4   0.3.2 -> index -4   (magnitude scales with mint count)
+//
+// Adding a second spend method, or dropping to <=1 mint, makes it compile.
+contract DebruijnRepro {
+    mint m1() {
+        const { tx, policy } = context;
+        assert tx.mint.amountOf( policy, # ) == 1;
+    }
+    mint m2() {
+        const { tx, policy } = context;
+        assert tx.mint.amountOf( policy, # ) < 0;
+    }
+    spend idx( i: int ) {
+        const { tx, spendingRef } = context;
+        const { ref, resolved } = tx.inputs[ i ];   // <-- indexed access
+        assert spendingRef == ref;
+        assert resolved.address.payment.hash() == #;
+    }
+}

@@ -1,0 +1,16 @@
+// Contrast for this-param-in-method.pebble — pins the trigger to SCALAR params.
+//
+// A CONSTR/struct-typed param (`TxOutRef`) read via `this.<name>` in the method
+// body WORKS — it ACCEPTs. Together with:
+//   * this-param-in-method.pebble (scalar `bytes` param via this.) -> REJECT
+//   * this-param-control.pebble   (hardcoded literal)              -> ACCEPT
+// this proves the fault is specifically `this.<scalar-param>` lowering, not
+// `this.<param>` access in general, nor the method-body position.
+contract ThisParamStructOk {
+    param ref: TxOutRef;
+
+    mint probe() {
+        const { tx } = context;
+        assert this.ref == this.ref;   // ACCEPT (struct param via this. works)
+    }
+}

@@ -1,0 +1,18 @@
+// Control for this-param-in-method.pebble.
+//
+// Identical check, but `this.owner` is replaced by a hardcoded 28-byte literal
+// (0xaa * 28). This ACCEPTS when that key is in requiredSigners — so the
+// predicate and the method-body position are fine; only `this.<scalar-param>`
+// fails. (See also this-param-struct-ok.pebble: a struct param via `this.` also
+// works.)
+//
+// The unused `owner` param is kept so the compiled program has the same
+// parameter arity as the repro and the same eval harness drives both.
+contract ThisParamControl {
+    param owner: bytes;
+
+    mint probe() {
+        const { tx } = context;
+        assert tx.requiredSigners.includes( #aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa );   // ACCEPT
+    }
+}
